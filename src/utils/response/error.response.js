@@ -17,3 +17,5 @@ export const notFound = (message = "Not found") =>
 
 export const conflict = (message = "Conflict") =>
   createError(409, message, "CONFLICT");
+export const forbidden = (message = "Forbidden") =>
+  createError(403, message, "FORBIDDEN");

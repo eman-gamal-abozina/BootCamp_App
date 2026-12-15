@@ -1,8 +1,10 @@
+import { ACCESS_TOKEN_EXPIRES_IN, ACCESS_TOKEN_SECRET, REFRESH_TOKEN_EXPIRES_IN, REFRESH_TOKEN_SECRET } from "../../config/service.js"
 import   User  from "../../DB/model/user.model.js"
 import { sendEmail } from "../../utils/email/email.js"
 import { createOTP } from "../../utils/OTP/otp.js"
 import { conflict, notFound, unauthorized } from "../../utils/response/error.response.js"
 import { compareHash, generateHash } from "../../utils/security/hash.js"
+import { generateToken } from "../../utils/security/token.js"
 
 export const signUp=async({name,email,password, phone, fieldOfStudy, gender})=>{
     const user=await User.findOne({email})
