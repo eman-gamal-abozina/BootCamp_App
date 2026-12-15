@@ -1,12 +1,11 @@
-const gender_enum={
-    male: "male",
-    female: "female"
-}  
+export const role_enum = Object.freeze({
+  HEAD: "head",
+  CORE: "core",
+  USER: "user",
+});
 
-const role_enum={
-    user:"user",
-    core:"core",
-    head:"head"
-}
-
-export default {gender_enum , role_enum}
+export const gender_enum = Object.freeze({
+  MALE: "male",
+  FEMALE: "female",
+  NONE: "",
+});
