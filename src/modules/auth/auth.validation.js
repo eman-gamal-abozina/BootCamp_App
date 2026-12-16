@@ -1,14 +1,15 @@
 import Joi from "joi";
 import { gender_enum } from "../../utils/enums/user.enum.js";
 
-
 export const signUpSchema = Joi.object({
   name: Joi.string().trim().min(3).max(200).required().messages({
-  "string.min": "Name must be at least 3 characters"}),
+    "string.min": "Name must be at least 3 characters",
+  }),
   email: Joi.string().trim().lowercase().email().max(254).required(),
- password: Joi.string().min(8).max(72).required().messages({
-  "string.min": "Password must be at least 8 characters"}),
- phone: Joi.string()
+  password: Joi.string().min(8).max(72).required().messages({
+    "string.min": "Password must be at least 8 characters",
+  }),
+  phone: Joi.string()
     .trim()
     .pattern(/^(\+201|01)[0125][0-9]{8}$/)
     .allow("")

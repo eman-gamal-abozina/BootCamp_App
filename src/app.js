@@ -3,6 +3,7 @@ import cors from 'cors'
 import { globalErrorHandler } from './middleware/error.middleware.js';
 import authRouter from './modules/auth/auth.route.js'
 import userRouter from './modules/user/user.route.js'
+import hrMembersRouter from "./modules/hrMembers/hrMembers.routes.js";
 export const app=express()
 app.use(express.json())
 app.use(cors())
@@ -11,6 +12,7 @@ app.get('/',(req,res)=>{
 })
 app.use('/api/v1/auth',authRouter)
 app.use("/api/v1/users", userRouter);
+app.use("/api/v1/hr-members", hrMembersRouter);
 
 app.use(globalErrorHandler)
 export default app
