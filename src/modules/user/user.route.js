@@ -9,5 +9,5 @@ const router=Router()
 router.get('/me',authenticationMiddleware,getMe)
 router.patch('/me',authenticationMiddleware,validate(updateMeSchema),updateMe)
 router.get('/',authenticationMiddleware,requireRole(role_enum.HEAD),validate(getUsersQuerySchema,"query"),getUsers)
-router.get('/:id',authenticationMiddleware,requireRole(role_enum.HEAD,validate(userIdParamSchema)),getUserById)
+router.get('/:id',authenticationMiddleware,requireRole(role_enum.HEAD),validate(userIdParamSchema,"params"),getUserById)
 export default router

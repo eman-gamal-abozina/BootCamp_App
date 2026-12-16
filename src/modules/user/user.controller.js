@@ -20,6 +20,6 @@ export const getUsers=async(req,res)=>{
 }
 
 export const getUserById=async(req,res)=>{
-    const data=await userService.getUserById(req.params)
+    const data=await userService.getUserById(req.params.id)
     return successResponse(res,200,'user fetched successfully!',data)
 }

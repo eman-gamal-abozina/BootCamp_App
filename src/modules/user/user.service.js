@@ -74,6 +74,8 @@ return { users,
 
 export const getUserById=async(user_id)=>{
   const user=await User.findById(user_id)
+  if(!user)
+    throw notFound('user not found')
   return getMe(user)
 }
 
