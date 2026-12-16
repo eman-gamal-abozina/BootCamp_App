@@ -1,2 +1,4 @@
+.env
 config/dev.env
 node_modules
+Q&A.txt

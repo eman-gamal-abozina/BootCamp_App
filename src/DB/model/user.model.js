@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import {gender_enum , role_enum} from "../../utils/enums/user.enum.js"
+import { gender_enum, role_enum } from "../../utils/enums/user.enum.js"
 
 //----------profile schema (part of user schema)----------
 const profileSchema = new mongoose.Schema(
