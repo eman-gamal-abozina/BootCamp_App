@@ -8,7 +8,11 @@ export const signUpSchema = Joi.object({
   email: Joi.string().trim().lowercase().email().max(254).required(),
  password: Joi.string().min(8).max(72).required().messages({
   "string.min": "Password must be at least 8 characters"}),
- phone: Joi.string().allow(""),
+ phone: Joi.string()
+    .trim()
+    .pattern(/^(\+201|01)[0125][0-9]{8}$/)
+    .allow("")
+    .messages({ "string.pattern.base": "Please provide a valid Egyptian phone number" }),
   fieldOfStudy: Joi.string().allow(""),
   gender: Joi.string().valid(...Object.values(gender_enum)),
 });

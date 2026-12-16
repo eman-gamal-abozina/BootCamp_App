@@ -1,0 +1,14 @@
+import Joi from "joi";
+import { gender_enum } from "../../utils/enums/user.enum.js";
+
+export const updateMeSchema = Joi.object({
+  name: Joi.string().trim().min(3).max(200),
+  bio: Joi.string().trim().allow(""),
+  fieldOfStudy: Joi.string().trim().allow(""),
+  phone: Joi.string()
+    .trim()
+    .pattern(/^(\+201|01)[0125][0-9]{8}$/)
+    .allow("")
+    .messages({ "string.pattern.base": "Please provide a valid Egyptian phone number" }),
+  gender: Joi.string().valid(...Object.values(gender_enum)),
+}).min(1);

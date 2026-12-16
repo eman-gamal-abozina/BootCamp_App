@@ -78,7 +78,7 @@ export const login = async ({ email, password }) => {
 
   if (user.isDisabled) throw forbidden("Your account has been disabled")
   if (!user.isEmailVerified) throw forbidden("Please verify your email first")
-
+//generate el token
   const accessToken = generateToken(
     { sub: user._id.toString(), role: user.role, tokenVersion: user.tokenVersion },
     ACCESS_TOKEN_SECRET,

@@ -5,7 +5,7 @@ import { forbidden, unauthorized ,notFound } from "../utils/response/error.respo
 import { verifyToken } from "../utils/security/token.js";
 
 export const authenticationMiddleware = async (req, res, next) => {
-    const [bearer,token]=req.headers.authorization?.split(' ')
+    const [bearer,token]=req.headers.authorization?.split(' ') || []
     if(bearer!="Bearer" || !token)
         throw unauthorized('Access token is required')
     //nfok eltoken
@@ -31,7 +31,7 @@ export const authenticationMiddleware = async (req, res, next) => {
   // عندي هنا سؤال اي لازمه الفرجن بتاعت التوكن منا عندي اكسباير تايم 
 
 
-  req.user=user
+  res.user=user
   next()
 
 }
