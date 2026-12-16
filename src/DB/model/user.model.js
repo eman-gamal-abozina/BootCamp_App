@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import {gender_enum , role_enum} from "../../utils/enums/user.enum.js"
+import enums from "../../utils/enums/user.enum.js"
 
 //----------profile schema (part of user schema)----------
 const profileSchema = new mongoose.Schema(
@@ -47,7 +47,7 @@ const profileSchema = new mongoose.Schema(
     gender: {
       type: String,
       enum: {
-        values: [...Object.values(gender_enum), ''],
+        values: [...Object.values(enums.gender_enum), ''],
         message: '{VALUE} is not a valid gender',
       },
       default: '',
@@ -91,7 +91,7 @@ const userSchema = new mongoose.Schema(
     role: {
       type: String,
       enum: {
-        values: [...Object.values(role_enum)],
+        values: [...Object.values(enums.role_enum)],
         message: '{VALUE} is not a valid role',
       },
       default: 'user',
