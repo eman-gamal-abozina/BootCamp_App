@@ -13,3 +13,13 @@ export const updateMe=async(req,res)=>{
     const data=await userService.updateMe(res.user._id,req.body)
     return successResponse(res,200,'Profile updated successfully',data)
 }
+
+export const getUsers=async(req,res)=>{
+    const { users, meta } = await userService.getUsers(req.queryValidated);
+    return successResponse(res,200,'users fetched successfully',users,meta)
+}
+
+export const getUserById=async(req,res)=>{
+    const data=await userService.getUserById(req.params)
+    return successResponse(res,200,'user fetched successfully!',data)
+}
