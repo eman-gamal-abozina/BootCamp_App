@@ -30,3 +30,7 @@ export const userIdParamSchema = Joi.object({
     .required()
     .messages({"string.hex": "Invalid user id","string.length": "Invalid user id"}),
 });
+
+export const changeUserRoleSchema = Joi.object({
+  role: Joi.string().valid(...Object.values(role_enum)).required()
+});

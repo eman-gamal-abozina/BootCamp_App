@@ -1,5 +1,9 @@
+import HrPaidMemberModel from "../../DB/model/HrPaidMember.model.js";
 import User from "../../DB/model/user.model.js";
-import { notFound } from "../../utils/response/error.response.js";
+import { deleteAvatar, uploadAvatar } from "../../utils/cloudinary/cloudinary.js";
+import { audit_action_enum, audit_target_enum } from "../../utils/enums/auditLogs.enum.js";
+import { badRequest, notFound } from "../../utils/response/error.response.js";
+import { logAudit } from "../auditLogs/audit.helper.js";
 
 export const getMe = (user) => {
   return {
@@ -7,10 +11,23 @@ export const getMe = (user) => {
     name: user.name,
     email: user.email,
     role: user.role,
-    profile: user.profile,
-    isEmailVerified: user.isEmailVerified,
-  };
-};
+  profile: {
+  bio: user.profile.bio,
+  fieldOfStudy: user.profile.fieldOfStudy,
+  phone: user.profile.phone,
+  profileImageUrl: user.profile.profileImageUrl,
+  gender: user.profile.gender},
+  isEmailVerified: user.isEmailVerified}
+}
+
+
+export const getMyProfile = async (user) => {
+  const paidMember = await HrPaidMemberModel.exists({email: user.email});
+
+  return { ...getMe(user) ,isPaidMember: Boolean(paidMember)}
+}
+
+
 export const updateMe=async(user_id,userData)=>{
        const user=await User.findById(user_id)
        if(!user)
@@ -76,6 +93,166 @@ export const getUserById=async(user_id)=>{
   const user=await User.findById(user_id)
   if(!user)
     throw notFound('user not found')
-  return getMe(user)
+    return {
+  ...getMe(user),
+  isDisabled: user.isDisabled,
+  disabledAt: user.disabledAt,
+  isDeleted: user.isDeleted,
+  deletedAt: user.deletedAt,
+  createdAt: user.createdAt,
+  updatedAt: user.updatedAt,
+}
 }
 
+
+
+export const uploadMyAvatar = async (userId, file) => {
+  if (!file) {
+    throw badRequest("Avatar image is required");
+  }
+
+  const user = await User.findById(userId);
+
+  if (!user) {
+    throw notFound("User not found");
+  }
+
+  const oldAvatarKey = user.profile.profileImageKey;
+  const uploadedAvatar = await uploadAvatar(file.buffer);
+
+  user.profile.profileImageUrl = uploadedAvatar.secure_url;
+  user.profile.profileImageKey = uploadedAvatar.public_id;
+
+  await user.save();
+
+  if (oldAvatarKey) {
+    try {
+      await deleteAvatar(oldAvatarKey);
+    } catch (error) {
+      console.error("Could not delete the old avatar:", error);
+    }
+  }
+
+  return getMe(user);
+};
+
+export const deleteMyAvatar = async (userId) => {
+  const user = await User.findById(userId);
+
+  if (!user) {
+    throw notFound("User not found");
+  }
+
+  const oldAvatarKey = user.profile.profileImageKey;
+
+  user.profile.profileImageUrl = "";
+  user.profile.profileImageKey = "";
+
+  await user.save();
+
+  if (oldAvatarKey) {
+    try {
+      await deleteAvatar(oldAvatarKey);
+    } catch (error) {
+      console.error("Could not delete the avatar from Cloudinary:", error);
+    }
+  }
+
+  return getMe(user);
+};
+
+
+export const changeUserRole = async (targetUserId, newRole, performedBy) => {
+  const targetUser = await User.findById(targetUserId);
+
+  if (!targetUser) 
+    throw notFound("User not found");
+  const oldRole = targetUser.role;
+  if (oldRole === newRole) 
+    return getMe(targetUser);
+
+  targetUser.role = newRole;
+  await targetUser.save();
+
+  await logAudit({
+    action: audit_action_enum.CHANGE_ROLE,
+    targetType: audit_target_enum.USER,
+    targetId: String(targetUser._id),
+    targetEmail: targetUser.email,
+    targetName: targetUser.name,
+    details: { oldRole, newRole },
+    performedBy: performedBy._id,
+    performedByEmail: performedBy.email,
+  });
+
+  return getMe(targetUser);
+};
+
+
+
+
+export const disableUser = async (targetUserId, performedBy) => {
+  const user = await User.findById(targetUserId);
+
+  if (!user) 
+    throw notFound("User not found")
+  
+
+  if (user.isDisabled) 
+    return getMe(user)
+
+  user.isDisabled = true;
+  user.disabledAt = new Date();
+  user.tokenVersion += 1;
+
+  await user.save();
+
+  await logAudit({
+    action: audit_action_enum.DISABLE_USER,
+    targetType: audit_target_enum.USER,
+    targetId: String(user._id),
+    targetEmail: user.email,
+    targetName: user.name,
+    details: { disabledAt: user.disabledAt },
+    performedBy: performedBy._id,
+    performedByEmail: performedBy.email,
+  });
+
+  return getMe(user);
+};
+export const enableUser = async (targetUserId, performedBy) => {
+  const user = await User.findById(targetUserId);
+
+  if (!user) 
+    throw notFound("User not found");
+  if (!user.isDisabled) 
+    return getMe(user);
+
+  user.isDisabled = false;
+  user.disabledAt = null;
+  await user.save();
+
+  await logAudit({
+    action: audit_action_enum.ENABLE_USER,
+    targetType: audit_target_enum.USER,
+    targetId: String(user._id),
+    targetEmail: user.email,
+    targetName: user.name,
+    performedBy: performedBy._id,
+    performedByEmail: performedBy.email,
+  });
+
+  return getMe(user);
+};
+
+
+
+/*
+ * TODO: Finish the remaining User module requirements:
+ * - DELETE /api/v1/users/:id: soft-delete and archive in deleted_accounts.
+ *   Waiting for the teammate's DeletedAccount model to be merged.
+ * - POST /api/v1/users/:id/restore: restore from deleted_accounts.
+ *   Depends on the same model.
+ * - Add activeTicket summary to GET /api/v1/users/me when the Ticket model is available.
+ */
+//كده اليوزر خلصان شات قال الحاجات اللي فوق دي ناقصه عشان معتمده على موديولز تانيه 
