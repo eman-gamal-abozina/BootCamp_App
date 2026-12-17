@@ -69,7 +69,7 @@ export const resendVerificationEmail=async({email})=>{
 }
 
 
-export const login = async ({ email, password }) => {
+export const login = async ({ email, password}) => {
   const user = await User.findOne({ email }).select("+passwordHash");
   if (!user || user.isDeleted) throw unauthorized("Invalid email or password");
 

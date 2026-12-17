@@ -17,8 +17,11 @@ export const validate = (schema, source = "body") => {
 
             throw badRequest("Validation error", errors);
         }
+        if (source === "query") 
+            req.queryValidated = value;
+         else 
+            req[source] = value;
 
-        req[source] = value;
         next();
     };
 

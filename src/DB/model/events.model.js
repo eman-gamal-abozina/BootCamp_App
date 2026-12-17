@@ -31,7 +31,9 @@ const eventsSchema= new mongoose.Schema({
     },
     imageKey:{
         type:String,
-        default:"" 
+        default:"" ,
+        select: false,
+
     },
     startDate:{
         type:Date,
@@ -67,9 +69,17 @@ const eventsSchema= new mongoose.Schema({
         ],
          default:[]
     },
-},{ timestamps: true})
+},{
+  timestamps: true,
+  toJSON: {
+    transform(doc, ret) {
+      delete ret.imageKey;
+      return ret;
+    },
+  },
+})
     
 
-const eventsModel = mongoose.model('Event',eventsSchema)
+const Event = mongoose.model('Event',eventsSchema)
 
-export default eventsModel;
+export default Event;
