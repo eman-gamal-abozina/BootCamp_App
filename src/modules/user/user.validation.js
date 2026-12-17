@@ -25,9 +25,7 @@ export const getUsersQuerySchema = Joi.object({
 });
 
 export const userIdParamSchema = Joi.object({
-  id: Joi.string().hex()
-    .length(24)
-    .required()
+  id: Joi.string().hex().length(24).required()
     .messages({"string.hex": "Invalid user id","string.length": "Invalid user id"}),
 });
 

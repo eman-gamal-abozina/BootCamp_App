@@ -5,12 +5,12 @@ import { validate } from "../../middleware/validate.middleware.js";
 import { changeUserRoleSchema, getUsersQuerySchema, updateMeSchema, userIdParamSchema } from "./user.validation.js";
 import { requireRole } from "../../middleware/rbac.middleware.js";
 import { role_enum } from "../../utils/enums/user.enum.js";
-import { upload_avatar } from "../../middleware/upload.middleware.js";
+import { upload_image } from "../../middleware/upload.middleware.js";
 const router=Router()
 router.use(authenticationMiddleware)
 router.get('/me',getMe)
 router.patch('/me',validate(updateMeSchema),updateMe)
-router.put('/me/avatar',upload_avatar.single("avatar"),uploadMyAvatar)
+router.put('/me/avatar',upload_image.single("avatar"),uploadMyAvatar)
 router.delete('/me/avatar',deleteMyAvatar)
 
 router.get('/',requireRole(role_enum.HEAD),validate(getUsersQuerySchema,"query"),getUsers)

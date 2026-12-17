@@ -25,27 +25,30 @@ export const upload_sheet = multer({
 });
 
 
-const avatarMimeTypes = new Set([
+const imageMimeTypes = new Set([
   "image/jpeg",
   "image/png",
   "image/webp",
 ]);
 
-export const upload_avatar = multer({
+
+
+
+export const upload_image = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 },
 
-  fileFilter: (req, file, valid) => {
-    const validMimeType = avatarMimeTypes.has(file.mimetype);
+  fileFilter: (req, file, cb) => {
+    const validMimeType = imageMimeTypes.has(file.mimetype);
     const validExtension = /\.(jpe?g|png|webp)$/i.test(file.originalname);
 
     if (!validMimeType || !validExtension) {
-      const error = new Error("Avatar must be a JPG, PNG, or WEBP image");
+      const error = new Error("Image must be a JPG, PNG, or WEBP image");
       error.statusCode = 400;
       error.code = "INVALID_IMAGE_TYPE";
-      return valid(error);
+      return cb(error);
     }
 
-    valid(null, true);
+    cb(null, true);
   },
 });
