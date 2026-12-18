@@ -5,6 +5,7 @@ import { validate } from "../../middleware/validate.middleware.js";
 import { enrollBothWeeksSchema, enrollFirstWeekSchema, enrollmentIdParamSchema, enrollSecondWeekSchema, getEnrollmentsSchema, updateEnrollmentSchema } from "./enrollment.validate.js";
 import { studentIdSchema } from "../students/student.validation.js";
 import { requireRole } from "../../middleware/rbac.middleware.js";
+import { role_enum } from "../../utils/enums/user.enum.js";
 
 const router = Router();
 

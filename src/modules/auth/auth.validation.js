@@ -38,4 +38,40 @@ export const resendVerificationEmailSchema = Joi.object({
 export const loginSchema = Joi.object({
   email: Joi.string().trim().lowercase().email().required(),
   password: Joi.string().required(),
+})
+export const refreshTokenSchema = Joi.object({
+  refreshToken: Joi.string().trim().required(),
+});
+
+export const logoutSchema = Joi.object({
+  deviceToken: Joi.string().trim().allow("", null),
+}).default({});
+
+export const changePasswordSchema = Joi.object({
+  currentPassword: Joi.string().required(),
+  newPassword: Joi.string()
+    .min(8)
+    .max(72)
+    .disallow(Joi.ref("currentPassword"))
+    .required()
+    .messages({
+      "string.min": "New password must be at least 8 characters",
+      "any.invalid": "New password must be different from current password",
+    }),
+});
+
+
+export const forgotPasswordSchema = Joi.object({
+  email: Joi.string().trim().lowercase().email().max(254).required(),
+});
+
+export const resetPasswordSchema = Joi.object({
+  email: Joi.string().trim().lowercase().email().max(254).required(),
+  otp: Joi.string().length(6).pattern(/^\d+$/).required().messages({
+    "string.length": "OTP must be 6 characters long",
+    "string.pattern.base": "OTP must contain only digits",
+  }),
+  newPassword: Joi.string().min(8).max(72).required().messages({
+    "string.min": "Password must be at least 8 characters",
+  }),
 });
