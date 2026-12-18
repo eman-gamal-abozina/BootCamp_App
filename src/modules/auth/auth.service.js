@@ -1,10 +1,12 @@
 import { ACCESS_TOKEN_EXPIRES_IN, ACCESS_TOKEN_SECRET, REFRESH_TOKEN_EXPIRES_IN, REFRESH_TOKEN_SECRET } from "../../config/service.js"
+import HrPaidMemberModel from "../../DB/model/HrPaidMember.model.js"
+import studentModel from "../../DB/model/student.model.js"
 import   User  from "../../DB/model/user.model.js"
 import { sendEmail } from "../../utils/email/email.js"
 import { createOTP } from "../../utils/OTP/otp.js"
-import { conflict, notFound, unauthorized } from "../../utils/response/error.response.js"
+import { badRequest, conflict, forbidden, notFound, unauthorized } from "../../utils/response/error.response.js";
 import { compareHash, generateHash } from "../../utils/security/hash.js"
-import { generateToken } from "../../utils/security/token.js"
+import { generateToken, verifyToken } from "../../utils/security/token.js"
 
 export const signUp=async({name,email,password, phone, fieldOfStudy, gender})=>{
     const user=await User.findOne({email})
@@ -18,7 +20,7 @@ export const signUp=async({name,email,password, phone, fieldOfStudy, gender})=>{
         email,
         passwordHash:hashedPassword,
         emailVerificationTokenHash:hashedOTP,
-        emailVerificationExpires:otpExpire,
+        emailVerificationExpires:expiresAt,
         profile:{phone, fieldOfStudy, gender}
     })
    await sendEmail(
@@ -38,7 +40,7 @@ export const signUp=async({name,email,password, phone, fieldOfStudy, gender})=>{
 }
 export const verifyEmail=async({email,otp})=>{
     const user=await User.findOne({email}).select('+emailVerificationTokenHash +emailVerificationExpires')
-    //هنا عندنا 4 كيسيز
+    //هنا عندنا 4 كيسيز بصوا
     // 1. user not found
     // 2. user already verified
     // 3. otp invalid or expired
@@ -46,14 +48,65 @@ export const verifyEmail=async({email,otp})=>{
     if(!user)throw notFound('user not found')
     if(user.isEmailVerified) throw conflict('email already verified')
 
+if (!user.emailVerificationTokenHash || !user.emailVerificationExpires) {
+  throw unauthorized("No verification OTP found, please request a new one");
+}
+if (user.emailVerificationExpires < Date.now()) {
+  throw unauthorized("otp expired request a new one");
+}
+
     const match=await compareHash(otp,user.emailVerificationTokenHash)
    if(!match ) throw unauthorized('otp invalid')
-    if(user.emailVerificationExpires<Date.now()) throw unauthorized('otp expired request a new one')
     user.isEmailVerified=true
     user.emailVerificationTokenHash=null
     user.emailVerificationExpires=null
     await user.save()
- return { isEmailVerified: true };
+
+//÷ن ا في ربط بالhrpaidMembers 
+//!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+  const hrMember=await HrPaidMemberModel.findOne({email:user.email,claimedByUserId:null})
+  if(hrMember){
+hrMember.claimedByUserId = user._id;
+hrMember.claimedAt = new Date();
+await hrMember.save();
+
+//نربط بال student خلاص هو دلوقتي الرحله تبقلى كده 
+//hrPaidMember=>student=>enrollment
+  const student=await studentModel.findOne({email:user.email})
+  //ملقناش الstudent so creatre it
+  if(!student){
+    await studentModel.create({
+      userId: user._id,
+      hrPaidMemberId: hrMember._id,
+      name: hrMember.name || user.name,
+      email: user.email,
+      phone: user.profile?.phone || "",
+      track: hrMember.track,
+    })
+  }
+//may the head delete this boy 3amdan     لأقيناه بس 
+else if (student.isDeleted) {
+    return { isPaidMember: false, ticket: null };
+  } else {
+    let changed = false;
+
+//لقينا الstudent بس مش مربوط ب ال  userID
+    if (!student.userId) {
+      student.userId = user._id;
+      changed = true;
+    }
+    if (!student.hrPaidMemberId) {
+      student.hrPaidMemberId = hrMember._id;
+      changed = true;
+    }
+    if (changed) await student.save();
+
+    }
+
+  // !!!!!!!!!!!!!!!!!!!!!!!!!!الجزء الخاص بالenrollment لسه تبرطش     !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+    return { isEmailVerified: true }
+}
 }
 
 export const resendVerificationEmail=async({email})=>{
@@ -65,8 +118,8 @@ export const resendVerificationEmail=async({email})=>{
     user.emailVerificationExpires=expiresAt
     await user.save()
     await sendEmail( user.email, "Verify your email", `<h1>${otp}</h1>`);
-    return { message: "Verification email sent successfully" };
-}
+    return   { sent: true };
+  }
 
 
 export const login = async ({ email, password}) => {
@@ -98,4 +151,115 @@ export const login = async ({ email, password}) => {
       profile: user.profile,
     },
   };
+};
+
+
+
+
+//change password 
+export const changePassword = async (userId, { currentPassword, newPassword }) => {
+  const user = await User.findById(userId).select("+passwordHash");
+  if (!user || user.isDeleted) throw notFound("User not found");
+
+  const isMatch = await compareHash(currentPassword, user.passwordHash);
+  if (!isMatch) throw unauthorized("Current password is incorrect");
+
+  if (currentPassword === newPassword) {
+    throw badRequest("New password must be different from current password");
+  }
+
+  user.passwordHash = await generateHash(newPassword);
+  user.tokenVersion += 1; // i think this is why we use it
+  await user.save();
+
+  return { passwordChanged: true };
+};
+
+
+export const forgotPassword = async ({ email }) => {
+  const user = await User.findOne({ email });
+  if (!user || user.isDeleted) return { sent: true };
+  if (user.isDisabled) throw forbidden("Your account has been disabled");
+  if (!user.isEmailVerified) throw forbidden("Please verify your email first");
+
+  const { otp, hashedOTP, expiresAt } = await createOTP();
+  user.passwordResetTokenHash = hashedOTP;
+  user.passwordResetExpires = expiresAt;
+  await user.save();
+
+  await sendEmail(user.email, "Reset your password", `<h1>${otp}</h1>`);
+  return { sent: true };
+};
+//TODO: we don;t make the part of device token it is related to firebase and notification
+export const logout = async (userId) => {
+  const user = await User.findByIdAndUpdate(
+    userId,{ $inc: { tokenVersion: 1 } });
+
+  if (!user) {
+    throw unauthorized("User not found");
+  }
+  return { loggedOut: true };
+};
+
+
+export const resetPassword = async ({ email, otp, newPassword }) => {
+  const user = await User.findOne({ email }).select(
+    "+passwordResetTokenHash +passwordResetExpires +passwordHash"
+  );
+
+  if (!user || user.isDeleted) throw notFound("User not found");
+  if (user.isDisabled) throw forbidden("Your account has been disabled");
+
+  if (!user.passwordResetTokenHash || !user.passwordResetExpires) {
+    throw unauthorized("No password reset OTP found, please request a new one");
+  }
+  if (user.passwordResetExpires < Date.now()) {
+    throw unauthorized("Reset OTP expired, please request a new one");
+  }
+
+  const isMatch = await compareHash(otp, user.passwordResetTokenHash);
+  if (!isMatch) throw unauthorized("Invalid reset OTP");
+
+  const isSamePassword = await compareHash(newPassword, user.passwordHash);
+  if (isSamePassword) {
+    throw badRequest("New password must be different from your current password");
+  }
+
+  user.passwordHash = await generateHash(newPassword);
+  user.passwordResetTokenHash = null;
+  user.passwordResetExpires = null;
+  user.tokenVersion += 1; // إhere we are gonna use it yess
+  await user.save();
+
+  return { passwordReset: true };
+};
+
+
+
+export const refreshTokens = async ({ refreshToken }) => {
+  let decoded;
+  try {
+    decoded = verifyToken(refreshToken, REFRESH_TOKEN_SECRET);
+  } catch (error) {
+    if (error.name === "TokenExpiredError") {
+      throw unauthorized("Refresh token expired, please login again");
+    }
+    throw unauthorized("Invalid refresh token");
+  }
+
+  const user = await User.findById(decoded.sub);
+  if (!user || user.isDeleted) throw unauthorized("Invalid refresh token");
+  if (user.isDisabled) throw forbidden("Your account has been disabled");
+  if (!user.isEmailVerified) throw forbidden("Please verify your email first");
+  if (user.tokenVersion !== decoded.tokenVersion) {
+    throw unauthorized("Session expired, please login again");
+  }
+  const accessToken = generateToken(
+    { sub: user._id.toString(), role: user.role, tokenVersion: user.tokenVersion },
+    ACCESS_TOKEN_SECRET,
+    ACCESS_TOKEN_EXPIRES_IN
+  );
+
+  // TODO (Flutter Sync): لو التيم اتفق نرجّع refreshToken جديد مع كل refresh (زي Doc 7.1)، نبقى نرجع { accessToken, refreshToken } هنا
+  return { accessToken }
 };

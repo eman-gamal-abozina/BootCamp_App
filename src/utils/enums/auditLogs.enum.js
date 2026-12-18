@@ -19,5 +19,6 @@ export const audit_action_enum = Object.freeze({
   REGENERATE_QR: "regenerate_qr",
   UPDATE_ATTENDANCE: "update_attendance",
   CLEANUP_ATTENDANCE: "cleanup_attendance",
+  DELETE_ATTENDANCE :"delete_attendance",
   TOGGLE_MAINTENANCE: "toggle_maintenance",
 });
