@@ -21,6 +21,5 @@ app.use("/api/v1/events", eventRouter);
 app.use('/api/v1/enrollments',enrollmentRouter)
 
 
-
 app.use(globalErrorHandler)
 export default app

@@ -1,3 +1,4 @@
+
 export const trackEnum =Object.freeze({
   FRONTEND:"frontend",
   BACKEND:"backend",
@@ -6,3 +7,7 @@ export const trackEnum =Object.freeze({
   DATASCIENC:"datascience",
   CYBERSCUIRTY:"cybersecurity"
 });
+export const enrollment_status=Object.freeze({
+  ACTIVE:"active",
+  CANCELLED:"cancelled"
+})

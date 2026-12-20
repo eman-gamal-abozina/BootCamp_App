@@ -1,5 +1,5 @@
 import Joi from "joi";
-import { trackEnum } from "../../utils/enums/student.enum.js";
+import { trackEnum } from "../../utils/enums/enrollment.enum.js";
 
 export const createStudentSchema = Joi.object({
     name: Joi.string().trim().min(2).max(80).required(),
