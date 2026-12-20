@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { trackEnum } from "../../utils/enums/student.enum.js";
+import { trackEnum } from "../../utils/enums/enrollment.enum.js";
 
 const studentSchema = new mongoose.Schema(
   {
