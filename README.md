@@ -80,10 +80,7 @@ npm run dev
 Backend/
 │
 ├── config/
-│   ├── db.js
-│   ├── cloudinary.js
-│   ├── mailer.js
-│   └── ...
+│   └── dev.env
 │
 ├── src/
 │   │
@@ -92,57 +89,30 @@ Backend/
 │   │   ├── auth/
 │   │   │   ├── auth.routes.js
 │   │   │   ├── auth.controller.js
-│   │   │   └── auth.service.js
+│   │   │   ├── auth.services.js
+│   │   │   └── auth.validation.js
 │   │   │
 │   │   ├── users/
-│   │   │   ├── user.routes.js
-│   │   │   ├── user.controller.js
-│   │   │   └── user.service.js
-│   │   │
 │   │   ├── hrMembers/
-│   │   │   ├── hrMember.routes.js
-│   │   │   ├── hrMember.controller.js
-│   │   │   └── hrMember.service.js
-│   │   │
 │   │   ├── students/
-│   │   │   ├── student.routes.js
-│   │   │   ├── student.controller.js
-│   │   │   └── student.service.js
-│   │   │
-│   │   ├── enrollments/
-│   │   │   ├── enrollment.routes.js
-│   │   │   ├── enrollment.controller.js
-│   │   │   └── enrollment.service.js
-│   │   │
 │   │   ├── tickets/
-│   │   │   ├── ticket.routes.js
-│   │   │   ├── ticket.controller.js
-│   │   │   └── ticket.service.js
-│   │   │
 │   │   ├── attendance/
-│   │   │   ├── attendance.routes.js
-│   │   │   ├── attendance.controller.js
-│   │   │   └── attendance.service.js
-│   │   │
 │   │   ├── events/
-│   │   ├── auditLogs/
-│   │   ├── notifications/
-│   │   └── system/
+│   │   └── auditLogs/
 │   │
 │   ├── middlewares/
 │   │   ├── auth.middleware.js
 │   │   ├── rbac.middleware.js
 │   │   ├── validate.middleware.js
 │   │   ├── upload.middleware.js
-│   │   ├── maintenance.middleware.js
 │   │   └── error.middleware.js
 │   │
 │   ├── utils/
-│   │   ├── ApiError.js
-│   │   ├── ApiResponse.js
-│   │   ├── asyncHandler.js
-│   │   ├── pagination.js
-│   │   ├── enums/
+│   │   ├── Response
+│   │   ├── Email
+│   │   ├── Token
+│   │   ├── Security
+│   │   ├── enums
 │   │   └── ...
 │   │
 │   ├── app.js
@@ -170,9 +140,12 @@ See the project documentation for more details.
 ## 👨‍💻 Contributors
 
 Developed as part of the Bootcamp Student Activity project. 
+
+
 -Eman Gamal
 -Maram Ahmed
 -Marwa Lotfy
+
 
 mentored by:
 Mostafa Akram
