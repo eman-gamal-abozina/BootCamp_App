@@ -1,8 +1,8 @@
 import { Router } from "express";
 import { authenticationMiddleware } from "../../middleware/auth.middleware.js";
-import { changeUserRole, deleteMyAvatar, disableUser, enableUser, getMe, getUserById, getUsers, updateMe, updateUserByHead, uploadMyAvatar } from "./user.controller.js";
+import { changeUserRole, deleteMyAvatar, deleteUserByHead, disableUser, enableUser, getMe, getUserById, getUsers, restoreDeletedUser, updateMe, updateUserByHead, uploadMyAvatar } from "./user.controller.js";
 import { validate } from "../../middleware/validate.middleware.js";
-import { changeUserRoleSchema, getUsersQuerySchema, updateMeSchema, userIdParamSchema } from "./user.validation.js";
+import { changeUserRoleSchema, deleteUserByHeadSchema, getUsersQuerySchema, updateMeSchema, userIdParamSchema } from "./user.validation.js";
 import { requireRole } from "../../middleware/rbac.middleware.js";
 import { role_enum } from "../../utils/enums/user.enum.js";
 import { upload_image } from "../../middleware/upload.middleware.js";
@@ -19,5 +19,7 @@ router.patch('/:id',requireRole(role_enum.HEAD),validate(userIdParamSchema,"para
 router.patch("/:id/role",requireRole(role_enum.HEAD),validate(userIdParamSchema, "params"),validate(changeUserRoleSchema),changeUserRole);
 router.patch("/:id/disable",requireRole(role_enum.HEAD),validate(userIdParamSchema, "params"),disableUser);
 router.patch("/:id/enable",requireRole(role_enum.HEAD),validate(userIdParamSchema, "params"),enableUser);
+router.delete("/:id",requireRole(role_enum.HEAD),validate(userIdParamSchema, "params"),validate(deleteUserByHeadSchema),deleteUserByHead);
+router.post("/:id/restore",requireRole(role_enum.HEAD),validate(userIdParamSchema, "params"),restoreDeletedUser);
 
 export default router

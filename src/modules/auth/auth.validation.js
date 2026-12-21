@@ -75,3 +75,8 @@ export const resetPasswordSchema = Joi.object({
     "string.min": "Password must be at least 8 characters",
   }),
 });
+
+export const deleteMyAccountSchema = Joi.object({
+  currentPassword: Joi.string().required(),
+  reason: Joi.string().trim().max(300).allow("").default(""),
+});

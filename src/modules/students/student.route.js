@@ -10,7 +10,6 @@ import {
     updateStudent
 } from "./student.controller.js";
 
-import { authorization } from "../../middleware/authorization.middleware.js";
 import { validate } from "../../middleware/validate.middleware.js";
 
 import {
@@ -20,13 +19,15 @@ import {
     searchStudentSchema,
     updateStudentSchema
 } from "./student.validation.js";
+import { authenticationMiddleware } from "../../middleware/auth.middleware.js";
+import { requireRole } from "../../middleware/rbac.middleware.js";
 
 const router = Router();
-
+router.use(authenticationMiddleware)
 
 router.post(
     "/",
-    authorization("head"),
+    requireRole("head"),
     validate(createStudentSchema),
     createStudent
 );
@@ -34,7 +35,7 @@ router.post(
 
 router.get(
     "/",
-    authorization("head", "core"),
+    requireRole("head", "core"),
     validate(getStudentsSchema, "query"),
     getStudents
 );
@@ -42,7 +43,7 @@ router.get(
 
 router.get(
     "/search",
-    authorization("head", "core"),
+    requireRole("head", "core"),
     validate(searchStudentSchema, "query"),
     searchStudent
 );
@@ -50,7 +51,7 @@ router.get(
 
 router.get(
     "/:id",
-    authorization("head", "core"),
+    requireRole("head", "core"),
     validate(studentIdSchema, "params"),
     getStudent
 );
@@ -58,7 +59,7 @@ router.get(
 
 router.patch(
     "/:id",
-    authorization("head"),
+    requireRole("head"),
     validate(studentIdSchema, "params"),
     validate(updateStudentSchema),
     updateStudent
@@ -67,7 +68,7 @@ router.patch(
 
 router.delete(
     "/:id",
-    authorization("head"),
+    requireRole("head"),
     validate(studentIdSchema, "params"),
     deleteStudent
 );

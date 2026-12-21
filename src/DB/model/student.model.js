@@ -3,13 +3,11 @@ import { trackEnum } from "../../utils/enums/enrollment.enum.js";
 
 const studentSchema = new mongoose.Schema(
   {
-    userId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
-      default: null,
-      unique: true,
-      sparse: true,
-    },
+userId: {
+  type: mongoose.Schema.Types.ObjectId,
+  ref: "User",
+  default: null,
+},
 
     hrPaidMemberId: {
       type: mongoose.Schema.Types.ObjectId,
@@ -66,6 +64,16 @@ const studentSchema = new mongoose.Schema(
     toObject: { virtuals: true },
   },
 );
+studentSchema.index(
+  { userId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      userId: { $type: "objectId" },
+    },
+  },
+);
+// دي بتعالج حته اني عاملاه يونيك ونفس الوقت بيقبل نال ف انا بقوله اه فعلا هو يبقلا يونيك بس لو انا حاطه فيه  اي دي فعلا
 
 const studentModel = mongoose.model("Student", studentSchema);
 

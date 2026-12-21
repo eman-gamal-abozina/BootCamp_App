@@ -1,5 +1,5 @@
 import Joi from "joi";
-import { trackEnum } from "../../utils/enums/student.enum.js";
+import { trackEnum } from "../../utils/enums/enrollment.enum.js";
 import { enrollment_type_enum } from "../../utils/enums/user.enum.js";
 
 const objectIdRule = Joi.string().hex().length(24);
@@ -72,10 +72,10 @@ export const getAttendanceSchema = Joi.object({
 export const updateAttendanceSchema = Joi.object({
   dateKey: dateKeyRule,
   checkIn: Joi.object({
-    timestamp: Joi.date().iso().required(),
+    recordedAt: Joi.date().iso().required(),
   }).allow(null),
   checkOut: Joi.object({
-    timestamp: Joi.date().iso().required(),
+    recordedAt: Joi.date().iso().required(),
     isExceptional: Joi.boolean(),
   }).allow(null),
   isExceptional: Joi.boolean(),
@@ -88,13 +88,6 @@ export const exportAttendanceSchema = Joi.object({
   dateTo: dateKeyRule,
   track: Joi.string().valid(...Object.values(trackEnum)),
 });
-
-// POST /attendance/cleanup
-export const cleanupAttendanceSchema = Joi.object({
-  dateFrom: dateKeyRule,
-  dateTo: dateKeyRule,
-  dryRun: Joi.boolean().default(false),
-}).default({});
 
 // GET /attendance/stats
 export const attendanceStatsSchema = Joi.object({
