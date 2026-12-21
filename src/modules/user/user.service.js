@@ -1,5 +1,6 @@
 import HrPaidMemberModel from "../../DB/model/HrPaidMember.model.js";
 import User from "../../DB/model/user.model.js";
+import DeletedAccount from "../../DB/model/deletedAccount.model.js";
 import { deleteAvatar, uploadAvatar } from "../../utils/cloudinary/cloudinary.js";
 import { audit_action_enum, audit_target_enum } from "../../utils/enums/auditLogs.enum.js";
 import { badRequest, notFound } from "../../utils/response/error.response.js";
@@ -135,7 +136,6 @@ export const uploadMyAvatar = async (userId, file) => {
 
   return getMe(user);
 };
-
 export const deleteMyAvatar = async (userId) => {
   const user = await User.findById(userId);
 
@@ -160,7 +160,6 @@ export const deleteMyAvatar = async (userId) => {
 
   return getMe(user);
 };
-
 
 export const changeUserRole = async (targetUserId, newRole, performedBy) => {
   const targetUser = await User.findById(targetUserId);
@@ -234,6 +233,65 @@ export const enableUser = async (targetUserId, performedBy) => {
 
   await logAudit({
     action: audit_action_enum.ENABLE_USER,
+    targetType: audit_target_enum.USER,
+    targetId: String(user._id),
+    targetEmail: user.email,
+    targetName: user.name,
+    performedBy: performedBy._id,
+    performedByEmail: performedBy.email,
+  });
+
+  return getMe(user);
+};
+
+export const deleteUserByHead = async (targetUserId, reason, performedBy) => {
+  const user = await User.findById(targetUserId);
+  if (!user) throw notFound("User not found");
+  if (user.isDeleted) return getMe(user);
+
+  user.isDeleted = true;
+  user.deletedAt = new Date();
+  user.tokenVersion += 1;
+  await user.save();
+
+  await DeletedAccount.create({
+    originalUserId: user._id,
+    email: user.email,
+    name: user.name,
+    role: user.role,
+    deletedBy: performedBy._id,
+    deletionSource: "admin",
+    reason: reason || "",
+    deletedAt: user.deletedAt,
+  });
+
+  await logAudit({
+    action: audit_action_enum.DELETE_USER,
+    targetType: audit_target_enum.USER,
+    targetId: String(user._id),
+    targetEmail: user.email,
+    targetName: user.name,
+    details: { reason: reason || "", deletedAt: user.deletedAt },
+    performedBy: performedBy._id,
+    performedByEmail: performedBy.email,
+  });
+
+  return getMe(user);
+};
+
+export const restoreDeletedUser = async (targetUserId, performedBy) => {
+  const user = await User.findById(targetUserId);
+  if (!user) throw notFound("User not found");
+  if (!user.isDeleted) return getMe(user);
+
+  user.isDeleted = false;
+  user.deletedAt = null;
+  await user.save();
+
+  await DeletedAccount.deleteMany({ originalUserId: user._id });
+
+  await logAudit({
+    action: audit_action_enum.RESTORE_USER,
     targetType: audit_target_enum.USER,
     targetId: String(user._id),
     targetEmail: user.email,

@@ -14,7 +14,7 @@ export const createStudent = async (req, res, next) => {
 
 export const getStudents = async (req, res, next) => {
     try {
-        const result = await studentService.getStudents(req.query);
+        const result = await studentService.getStudents(req.queryValidated);
 
         return successResponse(
             res,
@@ -45,7 +45,7 @@ export const getStudent = async (req, res, next) => {
 
 export const searchStudent = async (req, res, next) => {
     try {
-        const students = await studentService.searchStudent(req.query.q);
+        const students = await studentService.searchStudent(req.queryValidated.q);
 
         return successResponse(
             res,
@@ -78,7 +78,7 @@ export const updateStudent = async (req, res, next) => {
 
 export const deleteStudent = async (req, res, next) => {
     try {
-        await studentService.deleteStudent(req.params.id);
+        await studentService.deleteStudent(req.params.id,res.user);
 
         return successResponse(
             res,

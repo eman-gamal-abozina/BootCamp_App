@@ -8,14 +8,14 @@ const ok = (res, message, data, status = 200) =>
 export const import_sheet = async (req, res, next) => {
   try {
     if (!req.file) return res.status(400).json({ success: false, message: "file is required", code: "FILE_REQUIRED" });
-    const data = await import_hr_sheet(req.file, req.user._id);
+    const data = await import_hr_sheet(req.file, res.user ?? req.user);
     ok(res, "HR paid members sheet imported successfully.", data);
   } catch (e) { next(e); }
 };
 
 export const create_member = async (req, res, next) => {
   try {
-    const member = await HrPaidMember.create({ ...req.body, importedBy: req.user._id });
+const member = await HrPaidMember.create({ ...req.body, importedBy: res.user._id });
     ok(res, "Paid member added.", member, 201);
   } catch (e) {
     //---Duplicate Key Error---

@@ -56,3 +56,13 @@ export const enableUser = async (req, res) => {
   const data = await userService.enableUser(req.params.id, res.user);
   return successResponse( res,200,"User enabled successfully",data);
 };
+
+export const deleteUserByHead = async (req, res) => {
+  const data = await userService.deleteUserByHead(req.params.id, req.body?.reason, res.user);
+  return successResponse(res, 200, "User deleted successfully", data);
+};
+
+export const restoreDeletedUser = async (req, res) => {
+  const data = await userService.restoreDeletedUser(req.params.id, res.user);
+  return successResponse(res, 200, "User restored successfully", data);
+};

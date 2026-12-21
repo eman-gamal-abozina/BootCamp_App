@@ -12,7 +12,7 @@ const transporter = nodemailer.createTransport({
 
 export const sendEmail=async(to,subject,html='',text='')=>{
     await transporter.sendMail({
-    from:USER_EMAIL,
+    from:`"GDG Benha" <${USER_EMAIL}`,
     to:to,
     subject:subject,
     html:html

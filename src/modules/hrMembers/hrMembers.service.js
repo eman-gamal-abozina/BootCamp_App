@@ -1,6 +1,11 @@
 import HrPaidMember from "../../DB/model/HrPaidMember.model.js";
 import { enrollment_type_enum } from "../../utils/enums/user.enum.js";
 import { parse_sheet } from "./hrMembers.parser.js";
+import { logAudit } from "../auditLogs/audit.helper.js";
+import { audit_action_enum, audit_target_enum } from "../../utils/enums/auditLogs.enum.js";
+import { findOrLinkStudent } from "../students/student.service.js";
+import { ensureEnrollmentFromHr } from "../enrollment/enrollment.service.js";
+import { TicketCore } from "../tickets/ticket.service.js";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -89,7 +94,7 @@ export const import_hr_sheet = async (file, performedBy) => {
       updateOne: {
         filter: { email: m.email },
         //---------------------??----------------
-        update: { $set: { ...m, importedBy: performedBy } },
+        update: { $set: { ...m, importedBy: performedBy?._id ?? performedBy } },
         upsert: true,
       },
     }));
@@ -99,9 +104,7 @@ export const import_hr_sheet = async (file, performedBy) => {
     unchanged = res.matchedCount - res.modifiedCount;
   }
 
-  
-
-  return {
+    const summary = {
     totalRows: rows.length,
     inserted,
     updated,
@@ -111,4 +114,42 @@ export const import_hr_sheet = async (file, performedBy) => {
     autoProvisionedTickets: 0,
     errors,
   };
+
+  if (performedBy) {
+    await logAudit({
+      action: audit_action_enum.IMPORT_HR_SHEET,
+      targetType: audit_target_enum.HR_MEMBER,
+      details: {
+        totalRows: summary.totalRows,
+        inserted: summary.inserted,
+        updated: summary.updated,
+        skippedInvalid: summary.skippedInvalid,
+      },
+      performedBy: performedBy._id,
+      performedByEmail: performedBy.email,
+    });
+  }
+
+  return summary;
+};
+
+
+export const claimHrMember = async (user, hrMember) => {
+  if (!hrMember.claimedByUserId) {
+    hrMember.claimedByUserId = user._id;
+    hrMember.claimedAt = new Date();
+    await hrMember.save();
+  }
+
+  const student = await findOrLinkStudent(user, hrMember);
+  if (!student) return { isPaidMember: false, ticket: null };
+
+  const enrollment = await ensureEnrollmentFromHr(student, hrMember);
+  const ticket = await TicketCore({
+    studentId: student._id,
+    enrollmentId: enrollment._id,
+    generatedBy: null,
+  }).catch(() => null);
+
+  return { isPaidMember: true, ticket };
 };

@@ -32,3 +32,7 @@ export const userIdParamSchema = Joi.object({
 export const changeUserRoleSchema = Joi.object({
   role: Joi.string().valid(...Object.values(role_enum)).required()
 });
+
+export const deleteUserByHeadSchema = Joi.object({
+  reason: Joi.string().trim().max(300).allow("").default(""),
+}).default({});

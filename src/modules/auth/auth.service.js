@@ -1,7 +1,9 @@
 import { ACCESS_TOKEN_EXPIRES_IN, ACCESS_TOKEN_SECRET, REFRESH_TOKEN_EXPIRES_IN, REFRESH_TOKEN_SECRET } from "../../config/service.js"
 import HrPaidMemberModel from "../../DB/model/HrPaidMember.model.js"
-import studentModel from "../../DB/model/student.model.js"
-import   User  from "../../DB/model/user.model.js"
+import { claimHrMember } from "../hrMembers/hrMembers.service.js"
+import User from "../../DB/model/user.model.js"
+import DeletedAccount from "../../DB/model/deletedAccount.model.js"
+import { deleteAvatar } from "../../utils/cloudinary/cloudinary.js"
 import { sendEmail } from "../../utils/email/email.js"
 import { createOTP } from "../../utils/OTP/otp.js"
 import { badRequest, conflict, forbidden, notFound, unauthorized } from "../../utils/response/error.response.js";
@@ -64,49 +66,13 @@ if (user.emailVerificationExpires < Date.now()) {
 
 //÷ن ا في ربط بالhrpaidMembers 
 //!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-  const hrMember=await HrPaidMemberModel.findOne({email:user.email,claimedByUserId:null})
-  if(hrMember){
-hrMember.claimedByUserId = user._id;
-hrMember.claimedAt = new Date();
-await hrMember.save();
-
-//نربط بال student خلاص هو دلوقتي الرحله تبقلى كده 
-//hrPaidMember=>student=>enrollment
-  const student=await studentModel.findOne({email:user.email})
-  //ملقناش الstudent so creatre it
-  if(!student){
-    await studentModel.create({
-      userId: user._id,
-      hrPaidMemberId: hrMember._id,
-      name: hrMember.name || user.name,
-      email: user.email,
-      phone: user.profile?.phone || "",
-      track: hrMember.track,
-    })
+  const hrMember = await HrPaidMemberModel.findOne({ email: user.email });
+  if (hrMember) {
+    const { isPaidMember, ticket } = await claimHrMember(user, hrMember);
+    return { isEmailVerified: true, isPaidMember, ticket };
   }
-//may the head delete this boy 3amdan     لأقيناه بس 
-else if (student.isDeleted) {
-    return { isPaidMember: false, ticket: null };
-  } else {
-    let changed = false;
 
-//لقينا الstudent بس مش مربوط ب ال  userID
-    if (!student.userId) {
-      student.userId = user._id;
-      changed = true;
-    }
-    if (!student.hrPaidMemberId) {
-      student.hrPaidMemberId = hrMember._id;
-      changed = true;
-    }
-    if (changed) await student.save();
-
-    }
-
-  // !!!!!!!!!!!!!!!!!!!!!!!!!!الجزء الخاص بالenrollment لسه تبرطش     !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-
-    return { isEmailVerified: true }
-}
+  return { isEmailVerified: true, isPaidMember: false, ticket: null };
 }
 
 export const resendVerificationEmail=async({email})=>{
@@ -262,4 +228,40 @@ export const refreshTokens = async ({ refreshToken }) => {
 
   // TODO (Flutter Sync): لو التيم اتفق نرجّع refreshToken جديد مع كل refresh (زي Doc 7.1)، نبقى نرجع { accessToken, refreshToken } هنا
   return { accessToken }
+};
+
+export const deleteMyAccount = async (userId, { currentPassword, reason = "" }) => {
+  const user = await User.findById(userId).select("+passwordHash");
+  if (!user || user.isDeleted) throw notFound("User not found");
+
+  const isMatch = await compareHash(currentPassword, user.passwordHash);
+  if (!isMatch) throw unauthorized("Current password is incorrect");
+
+  const oldAvatarKey = user.profile?.profileImageKey;
+
+  user.isDeleted = true;
+  user.deletedAt = new Date();
+  user.tokenVersion += 1;
+  user.profile.profileImageUrl = "";
+  user.profile.profileImageKey = "";
+  await user.save();
+
+  await DeletedAccount.create({
+    originalUserId: user._id,
+    email: user.email,
+    name: user.name,
+    role: user.role,
+    deletedBy: user._id,
+    deletionSource: "self",
+    reason,
+    deletedAt: user.deletedAt,
+  });
+
+  if (oldAvatarKey) {
+    await deleteAvatar(oldAvatarKey).catch((err) =>
+      console.error("Could not delete avatar on account deletion:", err)
+    );
+  }
+
+  return { deleted: true };
 };

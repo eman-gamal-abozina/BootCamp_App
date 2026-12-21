@@ -46,6 +46,11 @@ export const refreshTokens = async (req, res) => {
   return successResponse(res, 200, "Tokens refreshed successfully", data);
 };
 
+export const deleteMyAccount = async (req, res) => {
+  const data = await authService.deleteMyAccount(res.user._id, req.body);
+  return successResponse(res, 200, "Account deleted successfully", data);
+};
+
 
 
 

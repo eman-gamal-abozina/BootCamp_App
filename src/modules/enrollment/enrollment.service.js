@@ -175,6 +175,30 @@ export const cancelEnrollment = async (id) => {
   return enrollment;
 };
 
+export const ensureEnrollmentFromHr = async (student, hrMember) => {
+  const enrollmentType = hrMember.defaultEnrollmentType || enrollment_type_enum.both_weeks;
+
+  let enrollment = await Enrollment.findOne({
+    studentId: student._id,
+    enrollmentType,
+    status: "active",
+  });
+  if (enrollment) return enrollment;
+
+  const usesFirst = enrollmentType !== enrollment_type_enum.second_week;
+  const usesSecond = enrollmentType !== enrollment_type_enum.first_week;
+
+  return Enrollment.create({
+    studentId: student._id,
+    userId: student.userId,
+    email: student.email,
+    enrollmentType,
+    firstTrack: usesFirst ? hrMember.track : null,
+    secondTrack: usesSecond ? hrMember.track : null,
+    createdBy: null,
+  });
+};
+
 //update enrollment very very hard TODO
 //!!!!!!!!!!!!!!!!!!!!!!!!!!----------------come back-------------------- !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 export const updateEnrollment = async (id, data) => {
