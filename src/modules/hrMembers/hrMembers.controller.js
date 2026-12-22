@@ -1,9 +1,9 @@
 // src/modules/hrMembers/hrMembers.controller.js
 import HrPaidMember from "../../DB/model/HrPaidMember.model.js";
-import { import_hr_sheet, clean_track } from "./hrMembers.service.js";
+import { import_hr_sheet, sync_hr_members } from "./hrMembers.service.js";
 
-const ok = (res, message, data, status = 200) =>
-  res.status(status).json({ success: true, message, data});
+const ok = (res, message, data, status = 200, meta = {}) =>
+  res.status(status).json({ success: true, message, data, meta });
 
 export const import_sheet = async (req, res, next) => {
   try {
@@ -27,7 +27,7 @@ const member = await HrPaidMember.create({ ...req.body, importedBy: res.user._id
 
 export const list_members = async (req, res, next) => {
   try {
-    const { page = 1, limit = 20, track, claimed, search } = req.query;
+    const { page = 1, limit = 20, track, claimed, search } = req.queryValidated || req.query;
     const filter = {};
     if (track) filter.track = track;
     if (claimed === "true") filter.claimedByUserId = { $ne: null };
@@ -74,6 +74,7 @@ export const delete_member = async (req, res, next) => {
 
 export const sync_members = async (req, res, next) => {
   try {
-    ok(res, "Sync completed.", { scanned: 0, provisioned: 0 });
+    const data = await sync_hr_members();
+    ok(res, "Sync completed.", data);
   } catch (e) { next(e); }
 };

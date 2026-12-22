@@ -56,10 +56,10 @@ export const getStudents = async (filters = {}) => {
     return {
         students,
         meta: {
-            totalStudents,
-            currentPage: Number(page),
-            totalPages: Math.ceil(totalStudents / limit),
-            limit: Number(limit)
+            page: Number(page),
+            limit: Number(limit),
+            total: totalStudents,
+            totalPages: Math.ceil(totalStudents / limit)
         }
     };
 };
