@@ -1,8 +1,9 @@
+import mongoose from "mongoose";
 import Enrollment from "../../DB/model/enrollment.model.js";
 import Student from "../../DB/model/student.model.js";
 import User from "../../DB/model/user.model.js";
 import { enrollment_type_enum } from "../../utils/enums/user.enum.js";
-import { conflict, notFound } from "../../utils/response/error.response.js";
+import { badRequest, conflict, notFound } from "../../utils/response/error.response.js";
 
 
 //create enrollment!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!

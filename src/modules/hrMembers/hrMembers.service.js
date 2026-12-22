@@ -1,4 +1,5 @@
 import HrPaidMember from "../../DB/model/HrPaidMember.model.js";
+import User from "../../DB/model/user.model.js";
 import { enrollment_type_enum } from "../../utils/enums/user.enum.js";
 import { parse_sheet } from "./hrMembers.parser.js";
 import { logAudit } from "../auditLogs/audit.helper.js";
@@ -104,6 +105,12 @@ export const import_hr_sheet = async (file, performedBy) => {
     unchanged = res.matchedCount - res.modifiedCount;
   }
 
+  let autoProvisionedTickets = 0;
+  if (valid.size) {
+    const { provisioned } = await reconcileUnclaimedMembers([...valid.keys()]);
+    autoProvisionedTickets = provisioned;
+  }
+
     const summary = {
     totalRows: rows.length,
     inserted,
@@ -111,7 +118,7 @@ export const import_hr_sheet = async (file, performedBy) => {
     unchanged,
     duplicatesInFile,
     skippedInvalid: errors.length,
-    autoProvisionedTickets: 0,
+    autoProvisionedTickets,
     errors,
   };
 
@@ -153,3 +160,30 @@ export const claimHrMember = async (user, hrMember) => {
 
   return { isPaidMember: true, ticket };
 };
+
+const reconcileUnclaimedMembers = async (emails = null) => {
+  const filter = { claimedByUserId: null };
+  if (emails) filter.email = { $in: emails };
+
+  const unclaimed = await HrPaidMember.find(filter);
+  if (!unclaimed.length) return { scanned: 0, provisioned: 0 };
+
+  const users = await User.find({
+    email: { $in: unclaimed.map((m) => m.email) },
+    isEmailVerified: true,
+    isDeleted: false,
+  });
+  const userByEmail = new Map(users.map((u) => [u.email, u]));
+
+  let provisioned = 0;
+  for (const hrMember of unclaimed) {
+    const user = userByEmail.get(hrMember.email);
+    if (!user) continue;
+    const result = await claimHrMember(user, hrMember);
+    if (result.ticket) provisioned += 1;
+  }
+
+  return { scanned: unclaimed.length, provisioned };
+};
+
+export const sync_hr_members = async () => reconcileUnclaimedMembers();

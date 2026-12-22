@@ -3,6 +3,7 @@ import Student from "../../DB/model/student.model.js";
 import Ticket from "../../DB/model/ticket.model.js";
 import { audit_action_enum, audit_target_enum } from "../../utils/enums/auditLogs.enum.js";
 import { enrollment_status } from "../../utils/enums/enrollment.enum.js";
+import { role_enum } from "../../utils/enums/user.enum.js";
 import { badRequest, conflict, forbidden, notFound } from "../../utils/response/error.response.js";
 import { logAudit } from "../auditLogs/audit.helper.js";
 import { generateQrToken, generateTicketCode } from "../../utils/QR_Token/qr.utils.js";

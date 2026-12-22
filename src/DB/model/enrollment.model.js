@@ -51,7 +51,7 @@ const enrollmentSchema = new mongoose.Schema(
     secondTrack: trackField(
       [enrollment_type_enum.second_week, enrollment_type_enum.both_weeks],
       "secondTrack"
-    ),enum:[...Object.values(trackEnum), null],
+    ),
     status: {
       type: String,
       enum: [...Object.values(enrollment_status)],
